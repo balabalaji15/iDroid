@@ -410,11 +410,10 @@ final class Gpu {
 
     /** Whether Settings limits the guest's refresh rate to {@link #CAP_HZ}. */
     static boolean capped60(Context c) {
-        // PadOS Lab uses a stable 60 Hz baseline for iOS app testing on high-refresh Android tablets.
-        // The profile remains the normal iPhone/iOS guest; this is only a host display pacing choice.
-        // Developers can turn it off in Settings to test the guest at the panel's full rate.
-        boolean iosTabletDefault = Device.current(c) == Device.PHONE;
-        return c.getSharedPreferences("panel", Context.MODE_PRIVATE).getBoolean(CAP_60, iosTabletDefault);
+        // Uncapped is the default: let the phone guest pace against the fastest display mode
+        // allowed by Android's current display settings (up to this panel's 144 Hz modes).
+        // The 60 Hz switch remains available as a compatibility/battery fallback.
+        return c.getSharedPreferences("panel", Context.MODE_PRIVATE).getBoolean(CAP_60, false);
     }
 
     /**
