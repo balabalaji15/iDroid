@@ -6,7 +6,9 @@ import android.content.Context;
 import android.graphics.Canvas;
 import android.graphics.Color;
 import android.graphics.Paint;
+import android.graphics.Path;
 import android.graphics.RectF;
+import android.graphics.Region;
 import android.view.View;
 import android.view.ViewGroup;
 import android.widget.FrameLayout;
@@ -121,6 +123,17 @@ final class PhoneMockup extends FrameLayout {
     @Override
     protected void dispatchDraw(Canvas canvas) {
         super.dispatchDraw(canvas);
+        // Mask the SurfaceView's square corners to the glass shape inside the chassis.
+        int save = canvas.save();
+        canvas.clipRect(screen);
+        Path glass = new Path();
+        float glassRadius = Math.max(dp(4), Math.min(body.width(), body.height()) * 0.085f - inset);
+        glass.addRoundRect(screen, glassRadius, glassRadius, Path.Direction.CW);
+        canvas.clipPath(glass, Region.Op.DIFFERENCE);
+        fill.setColor(0xff151922);
+        canvas.drawRect(screen, fill);
+        canvas.restoreToCount(save);
+
         // iPhone 14-style top sensor island/notch. It sits over the guest's status-bar area.
         float notchWidth = screen.width() * 0.34f;
         float notchHeight = dp(23f);
