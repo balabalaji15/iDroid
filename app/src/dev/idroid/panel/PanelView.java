@@ -262,6 +262,20 @@ final class PanelView extends SurfaceView implements SurfaceHolder.Callback, Pan
         onConnection(link, false);
     }
 
+    /** Sends a physical control on the tablet's phone mockup to the running iOS guest. */
+    void hardwareKey(int usage, boolean down) {
+        PanelLink current;
+        synchronized (lock) { current = link; }
+        if (current != null) current.key(usage, down);
+    }
+
+    /** Toggles the phone's physical ring/silent switch in the iOS guest. */
+    boolean toggleRinger() {
+        PanelLink current;
+        synchronized (lock) { current = link; }
+        return current != null && current.toggleRinger();
+    }
+
     // ---- drawing ----
 
     @Override
