@@ -64,6 +64,16 @@ final class BootDiagnostics {
         String boot = a.getString(R.string.diag_none);
         if (b != null) synchronized (b) {
             long now = SystemClock.elapsedRealtime();
+            String gpuDriver = a.getString(R.string.diag_gpu_not_active);
+            if (b.gpu) {
+                java.util.List<String> record = Kernel.lines(new java.io.File(Kernel.home(a), "gpu-driver"));
+                if (!record.isEmpty() && "turnip".equals(record.get(0)))
+                    gpuDriver = a.getString(R.string.diag_gpu_turnip);
+                else if (!record.isEmpty() && "system".equals(record.get(0)))
+                    gpuDriver = a.getString(R.string.diag_gpu_system);
+                else
+                    gpuDriver = a.getString(R.string.diag_gpu_unknown);
+            }
             boot = a.getString(R.string.diag_boot,
                     b.ended() ? a.getString(R.string.diag_ended) : seconds(now, b.start),
                     seconds(b.launched, b.start), seconds(b.connected, b.start),
@@ -71,7 +81,8 @@ final class BootDiagnostics {
                     b.last < 0 ? "—" : seconds(now, b.last),
                     b.fps < 0 ? "—" : Long.toString(b.fps),
                     b.sampled < 0 ? "—" : seconds(now, b.sampled),
-                    b.launched < 0 ? "—" : b.gpu ? "GPU" : "CPU");
+                    b.launched < 0 ? "—" : b.gpu ? "GPU" : "CPU fallback",
+                    gpuDriver);
         }
         return boot + "\n\n" + host;
     }
