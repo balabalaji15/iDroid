@@ -40,6 +40,26 @@ workflows:
           export ANDROID_NDK="$ANDROID_HOME/ndk/29.0.14206865"
           SDKMANAGER="$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager"
 
+          # sdkmanager can finish before the yes process exits. With pipefail enabled,
+          # that normal SIGPIPE (141) from yes incorrectly fails the whole step.
+          install_sdk_package() {
+            local package="$1"
+            set +o pipefail
+            yes | "$SDKMANAGER" --sdk_root="$ANDROID_HOME" "$package"
+            local sdk_status=${PIPESTATUS[1]}
+            set -o pipefail
+            return "$sdk_status"
+          }
+
+          uninstall_sdk_package() {
+            local package="$1"
+            set +o pipefail
+            yes | "$SDKMANAGER" --sdk_root="$ANDROID_HOME" --uninstall "$package"
+            local sdk_status=${PIPESTATUS[1]}
+            set -o pipefail
+            return "$sdk_status"
+          }
+
           echo "=== Xcode ==="
           xcodebuild -version
           xcrun --sdk iphoneos --show-sdk-version
@@ -47,21 +67,21 @@ workflows:
           echo "=== Android SDK ==="
           if [ ! -f "$ANDROID_HOME/platforms/android-36/android.jar" ]; then
             test -x "$SDKMANAGER" || { echo "ERROR: sdkmanager not found at $SDKMANAGER"; exit 1; }
-            yes | "$SDKMANAGER" --sdk_root="$ANDROID_HOME" "platforms;android-36"
+            install_sdk_package "platforms;android-36"
           fi
           test -f "$ANDROID_HOME/platforms/android-36/android.jar"
 
           echo "=== Android NDK ==="
           if [ ! -d "$ANDROID_NDK/toolchains/llvm/prebuilt" ]; then
             test -x "$SDKMANAGER" || { echo "ERROR: sdkmanager not found at $SDKMANAGER"; exit 1; }
-            yes | "$SDKMANAGER" --sdk_root="$ANDROID_HOME" "ndk;29.0.14206865"
+            install_sdk_package "ndk;29.0.14206865"
           fi
 
           NDK_CLANG="$(find "$ANDROID_NDK/toolchains/llvm/prebuilt" -type f -path '*/bin/aarch64-linux-android33-clang' -print -quit 2>/dev/null || true)"
           if [ -z "$NDK_CLANG" ]; then
             echo "Pinned NDK compiler missing; reinstalling NDK 29.0.14206865..."
-            yes | "$SDKMANAGER" --sdk_root="$ANDROID_HOME" --uninstall "ndk;29.0.14206865" || true
-            yes | "$SDKMANAGER" --sdk_root="$ANDROID_HOME" "ndk;29.0.14206865"
+            uninstall_sdk_package "ndk;29.0.14206865" || true
+            install_sdk_package "ndk;29.0.14206865"
             NDK_CLANG="$(find "$ANDROID_NDK/toolchains/llvm/prebuilt" -type f -path '*/bin/aarch64-linux-android33-clang' -print -quit 2>/dev/null || true)"
           fi
           if [ -z "$NDK_CLANG" ] || [ ! -x "$NDK_CLANG" ]; then
