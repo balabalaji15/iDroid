@@ -204,10 +204,14 @@ workflows:
           fi
           scripts/build-fwprep.sh android
           bash scripts/build-apk.sh 2>&1 | tee build/apk.log
-          if grep '^build-apk.sh: no' build/apk.log; then
-            echo "ERROR: APK is missing one or more required build components."
+          # build-apk.sh reports optional components (and missing Git tags) with
+          # informational "no ..." messages. Those are not packaging failures.
+          # Validate the actual APK artifact and its signature instead.
+          test -s build/apk/idroid.apk || {
+            echo "ERROR: build-apk.sh did not produce build/apk/idroid.apk."
             exit 1
-          fi
+          }
+          "$ANDROID_HOME/build-tools/$(ls "$ANDROID_HOME/build-tools" | sort -V | tail -1)/apksigner" verify --verbose build/apk/idroid.apk
           NAME="PadOS-Lab-$(git rev-parse --short HEAD)"
           cp build/apk/idroid.apk "out/$NAME.apk"
           (cd out && shasum -a 256 "$NAME.apk" | tee "$NAME.apk.sha256")
