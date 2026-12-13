@@ -159,7 +159,20 @@ workflows:
           export ANDROID_NDK="$ANDROID_HOME/ndk/29.0.14206865"
           export RVG_COMMITTED_METALLIBS=1
           export CARGO_BUILD_JOBS=4
-          export PATH="$HOME/.cargo/bin:$PATH"
+          # Homebrew's rustup formula provides the rustup manager, while the
+          # selected Rust toolchain's cargo binary lives under ~/.rustup/toolchains.
+          # Do not assume rustup-init created ~/.cargo/bin/cargo.
+          export PATH="$(brew --prefix rustup)/bin:$HOME/.cargo/bin:$PATH"
+          RVG="$CM_BUILD_DIR/work/src/reims-vgpu"
+          test -d "$RVG" || { echo "ERROR: reims-vgpu source checkout is missing: $RVG"; exit 1; }
+          cd "$RVG"
+          RUST_TOOLCHAIN="$(rustup show active-toolchain | awk '{print $1}')"
+          test -n "$RUST_TOOLCHAIN" || { echo "ERROR: no active Rust toolchain in $RVG"; exit 1; }
+          CARGO_BIN="$(rustup which cargo --toolchain "$RUST_TOOLCHAIN")"
+          export PATH="$(dirname "$CARGO_BIN"):$PATH"
+          command -v cargo
+          cargo --version
+          cd "$CM_BUILD_DIR"
           export PATH="$(brew --prefix bison)/bin:$(brew --prefix flex)/bin:$PATH"
           JOBS=4 scripts/build-gpu.sh lib bundle host
 
