@@ -159,6 +159,18 @@ public final class SettingsActivity extends Activity {
 
     // ---- the pages ----
 
+    /** Opens Android's own Wi-Fi picker; Android requires the user to approve network changes. */
+    private void openWifiSettings() {
+        android.content.Intent intent = Build.VERSION.SDK_INT >= 29
+                ? new android.content.Intent(android.provider.Settings.Panel.ACTION_INTERNET_CONNECTIVITY)
+                : new android.content.Intent(android.provider.Settings.ACTION_WIFI_SETTINGS);
+        try {
+            startActivity(intent);
+        } catch (android.content.ActivityNotFoundException e) {
+            startActivity(new android.content.Intent(android.provider.Settings.ACTION_WIFI_SETTINGS));
+        }
+    }
+
     private void main() {
         title.setText(R.string.settings_title);
         LinearLayout g = group(null);
@@ -176,6 +188,8 @@ public final class SettingsActivity extends Activity {
                     v -> InstallActivity.pick(this));
             row(g, getString(R.string.ipa_history), getString(R.string.ipa_history_detail),
                     v -> { Installer.recover(this); InstallHistory.show(this); });
+            row(g, getString(R.string.net_wifi), getString(R.string.net_wifi_detail),
+                    v -> openWifiSettings());
             row(g, getString(R.string.net_check), getString(R.string.net_check_detail),
                     v -> NetworkCheck.show(this, current));
         }
