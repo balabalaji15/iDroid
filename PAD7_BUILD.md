@@ -14,7 +14,8 @@ The existing `.github/workflows/apk.yml` workflow builds the complete APK on its
 
 ## Xiaomi Pad 7 runtime defaults
 
-- When the iPadOS profile is selected, the guest defaults to a 60 Hz refresh cap on high-refresh tablets. This is a conservative baseline for sustained app testing, thermals, and frame pacing.
+- Use the normal iPhone/iOS guest profile (PHONE), not the iPadOS profile. The Android tablet is the host device; it does not change the guest into iPadOS.
+- The normal iOS profile defaults to a stable 60 Hz guest refresh cap on high-refresh Android tablets. This is a conservative baseline for sustained app testing, thermals, and frame pacing.
 - The existing Settings switch can disable the cap for 120 Hz / high-refresh testing; the choice takes effect on the next boot.
 - GPU selection remains automatic: try the system Vulkan driver first, then the bundled Turnip driver when available. Do not force either driver or disable the CPU fallback.
 - Keep the upstream GPU probe and logs as the source of truth. Vulkan feature screenshots alone do not certify the complete Metal-to-Vulkan renderer.
