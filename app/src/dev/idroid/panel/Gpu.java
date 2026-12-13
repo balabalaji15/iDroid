@@ -399,21 +399,41 @@ final class Gpu {
         // Settings' 60 Hz limit lowers that rate, for this boot, the same way: the guest then
         // paces its frames at 60 Hz and PanelView asks the panel for its reported rate.
         float allowed = allowedRate(c, false);
-        if (capped60(c) && allowed > CAP_HZ) allowed = CAP_HZ;
         if (allowed >= 10) Collections.addAll(o, "--refresh", String.valueOf(Math.round(allowed)));
         return o;
     }
 
-    /** The preference (in "panel") that limits the guest to {@link #CAP_HZ} from the next boot. */
-    static final String CAP_60 = "cap-60hz";
+    /** Preferences for a per-boot guest refresh ceiling; zero follows Android's display policy. */
+    static final String CAP_60 = "cap-60hz"; // read for upgrades from older builds
+    static final String REFRESH_LIMIT = "refresh-limit-hz";
     static final float CAP_HZ = 60;
 
-    /** Whether Settings limits the guest's refresh rate to {@link #CAP_HZ}. */
+    static int refreshLimit(Context c) {
+        android.content.SharedPreferences prefs = c.getSharedPreferences("panel", Context.MODE_PRIVATE);
+        if (prefs.contains(REFRESH_LIMIT)) return Math.max(0, prefs.getInt(REFRESH_LIMIT, 0));
+        return prefs.getBoolean(CAP_60, false) ? (int) CAP_HZ : 0;
+    }
+
+    /** The real refresh modes reported for the display at its current physical resolution. */
+    static int[] refreshChoices(Context c) {
+        Display d = c.getSystemService(DisplayManager.class).getDisplay(Display.DEFAULT_DISPLAY);
+        if (d == null) return new int[] {60};
+        ArrayList<Integer> rates = new ArrayList<>();
+        for (Display.Mode mode : d.getSupportedModes()) {
+            if (mode.getPhysicalWidth() != d.getMode().getPhysicalWidth()
+                    || mode.getPhysicalHeight() != d.getMode().getPhysicalHeight()) continue;
+            int hz = Math.round(mode.getRefreshRate());
+            if (hz >= 30 && !rates.contains(hz)) rates.add(hz);
+        }
+        if (rates.isEmpty()) rates.add(Math.round(d.getMode().getRefreshRate()));
+        Collections.sort(rates);
+        int[] result = new int[rates.size()];
+        for (int i = 0; i < rates.size(); i++) result[i] = rates.get(i);
+        return result;
+    }
+
     static boolean capped60(Context c) {
-        // Uncapped is the default: let the phone guest pace against the fastest display mode
-        // allowed by Android's current display settings (up to this panel's 144 Hz modes).
-        // The 60 Hz switch remains available as a compatibility/battery fallback.
-        return c.getSharedPreferences("panel", Context.MODE_PRIVATE).getBoolean(CAP_60, false);
+        return refreshLimit(c) == (int) CAP_HZ;
     }
 
     /**
@@ -428,6 +448,8 @@ final class Gpu {
         Display d = c.getSystemService(DisplayManager.class).getDisplay(Display.DEFAULT_DISPLAY);
         if (d == null) return 0;
         float peak = Settings.System.getFloat(c.getContentResolver(), "peak_refresh_rate", 0);
+        int appLimit = refreshLimit(c);
+        if (appLimit > 0) peak = Math.min(peak == 0 ? appLimit : peak, appLimit);
         if (saver) peak = Math.min(peak == 0 ? 60 : peak, 60);
         float active = d.getMode().getRefreshRate();
         // No known cap (no setting): keep the fastest mode at this resolution, as
