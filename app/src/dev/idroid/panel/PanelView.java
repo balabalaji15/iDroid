@@ -58,13 +58,10 @@ final class PanelView extends SurfaceView implements SurfaceHolder.Callback, Pan
      */
     private volatile int requestedHz;
     private volatile boolean saverOn;  // saver as last applied; any thread
-    // Battery saver changes, as Settings.Global's low_power: on, this panel's rate
-    // requests cap at 60 Hz; off, they go back to the guest's own rate. The guest's
-    // beat cannot move (kernel/main.cpp baked --refresh into its environment at
-    // boot, at the capped peak whether saver was on or not), only these requests.
-    // A CPU guest beats at ikernel's 60 Hz default (no --refresh is passed where
-    // the GPU's host did not start), so going back to its reported rate, never to
-    // the peak, keeps its requests at its own rate after saver leaves.
+    // Keep the host window paced with the guest's requested refresh rate. Battery
+    // Saver may lower Android's own peak_refresh_rate; Gpu.allowedRate reads that system
+    // limit. Do not add a second hard 60 Hz cap here: the guest's --refresh is fixed at boot,
+    // and a second independent cap would make the host drop/repeat frames unevenly.
     private final ContentObserver saverObserver = new ContentObserver(new Handler(Looper.getMainLooper())) {
         @Override
         public void onChange(boolean selfChange, Uri uri) {
@@ -839,11 +836,10 @@ final class PanelView extends SurfaceView implements SurfaceHolder.Callback, Pan
         return pm != null && pm.isPowerSaveMode();
     }
 
-    /** The rate to ask for now: `requestedHz`, capped at the saver rate (60 Hz) under saver. */
+    /** The rate to ask for now, bounded by Android's current display policy and guest rate. */
     private int effectiveHz(boolean saver) {
-        if (!saver) return requestedHz;
-        int hz = Math.round(Gpu.allowedRate(getContext(), true));
-        if (hz < 10) hz = 60;
+        int hz = Math.round(Gpu.allowedRate(getContext(), false));
+        if (hz < 10) return requestedHz;
         return requestedHz > 0 ? Math.min(hz, requestedHz) : hz;
     }
 
