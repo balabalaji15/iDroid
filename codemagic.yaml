@@ -95,9 +95,13 @@ workflows:
           echo "ANDROID_NDK=$ANDROID_NDK"
           echo "NDK compiler=$NDK_CLANG"
 
-          echo "=== Git history ==="
-          git fetch --unshallow --tags 2>/dev/null || git fetch --tags
-          git describe --tags --match 'v[0-9]*' --always
+          echo "=== Git metadata ==="
+          # CodeMagic already checks out the requested commit. Do not fetch/unshallow here:
+          # the remote fetch can be interrupted by the CI log pipe and return SIGPIPE (141).
+          # The APK script supports a source-checkout fallback version when no tag is present.
+          git rev-parse --short HEAD
+          git rev-list --count HEAD || true
+          git describe --tags --match 'v[0-9]*' --always || echo "No matching version tag; APK script will use its fallback."
 
       - name: Install native build dependencies
         script: |
