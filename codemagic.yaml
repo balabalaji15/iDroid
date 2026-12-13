@@ -106,7 +106,7 @@ workflows:
       - name: Install native build dependencies
         script: |
           set -euo pipefail
-          brew install go cmake ninja meson bison flex glslang
+          brew install go cmake ninja meson bison flex glslang python@3.13
           # Homebrew's current rustup formula provides rustup directly; it no longer
           # ships a separate rustup-init executable.
           if ! brew list --formula rustup >/dev/null 2>&1; then
@@ -184,6 +184,12 @@ workflows:
           export PATH="$HOME/.cargo/bin:$PATH"
           export PATH="$(brew --prefix bison)/bin:$(brew --prefix flex)/bin:$PATH"
           . .codemagic-venv/bin/activate
+          # Mesa 27 probes for python3.13. CodeMagic's pyenv shim for that
+          # command is present but broken, so put Homebrew's real interpreter first.
+          PYTHON313_BIN="$(brew --prefix python@3.13)/bin"
+          export PATH="$PYTHON313_BIN:$PATH"
+          command -v python3.13
+          python3.13 --version
           scripts/build-gpu.sh driver
 
       - name: Sign and package PadOS Lab APK
