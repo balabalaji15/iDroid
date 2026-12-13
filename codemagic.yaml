@@ -43,10 +43,10 @@ workflows:
           xcrun --sdk iphoneos --show-sdk-version
           echo "=== Android SDK / NDK ==="
           test -f "$ANDROID_HOME/platforms/android-36/android.jar" || {
-            yes | "$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager" "platforms;android-36"
+            yes | "$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager" "platforms;android-36" || true
           }
           test -f "$ANDROID_NDK/toolchains/llvm/prebuilt/darwin-arm64/bin/aarch64-linux-android33-clang" || {
-            yes | "$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager" "ndk;29.0.14206865"
+            yes | "$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager" "ndk;29.0.14206865" || true
           }
           test -x "$ANDROID_NDK/toolchains/llvm/prebuilt/darwin-arm64/bin/aarch64-linux-android33-clang"
           echo "ANDROID_HOME=$ANDROID_HOME"
