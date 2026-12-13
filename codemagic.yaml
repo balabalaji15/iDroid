@@ -203,7 +203,7 @@ workflows:
             echo "WARNING: PAD7_KEYSTORE_BASE64 is not configured; build-apk.sh will create a temporary signing key."
           fi
           scripts/build-fwprep.sh android
-          scripts/build-apk.sh 2>&1 | tee build/apk.log
+          bash scripts/build-apk.sh 2>&1 | tee build/apk.log
           if grep '^build-apk.sh: no' build/apk.log; then
             echo "ERROR: APK is missing one or more required build components."
             exit 1
