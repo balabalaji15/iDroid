@@ -70,7 +70,7 @@ workflows:
             find "$ANDROID_HOME/ndk" -maxdepth 5 -type f -name 'aarch64-linux-android*-clang' -print 2>/dev/null || true
             exit 1
           fi
-          export ANDROID_NDK="$(cd "$(dirname "$NDK_CLANG")/../../.." && pwd)"
+          export ANDROID_NDK="$ANDROID_HOME/ndk/29.0.14206865"
           echo "ANDROID_HOME=$ANDROID_HOME"
           echo "ANDROID_NDK=$ANDROID_NDK"
           echo "NDK compiler=$NDK_CLANG"
