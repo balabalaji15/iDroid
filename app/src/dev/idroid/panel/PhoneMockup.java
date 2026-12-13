@@ -106,6 +106,7 @@ final class PhoneMockup extends FrameLayout {
         body.set(x, y, x + bodyWidth, y + bodyHeight);
         screen.set(x + inset, y + inset, x + bodyWidth - inset, y + bodyHeight - inset);
         screenCornerRadius = Math.max(dp(4), Math.min(body.width(), body.height()) * 0.085f - inset);
+        panel.invalidateOutline();
         panel.layout(Math.round(screen.left), Math.round(screen.top),
                 Math.round(screen.right), Math.round(screen.bottom));
     }
