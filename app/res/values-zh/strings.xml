@@ -163,7 +163,11 @@
     <string name="settings_watch_charger_on">随手机充电，闲置时进入床头钟模式</string>
     <string name="settings_watch_charger_off">戴在手上，使用电池</string>
     <string name="settings_device_busy">正在下载或安装固件，请先暂停或等它完成。</string>
-    <string name="settings_cap60">限制为 60 Hz</string>
+        <string name="settings_refresh_rate">最高刷新率</string>
+    <string name="settings_refresh_auto">自动 · 遵循 Android 允许的显示刷新率</string>
+    <string name="settings_refresh_cap">最高 %1$d Hz</string>
+    <string name="settings_refresh_help">更高刷新率会让操作更灵敏，但也会增加 GPU 负载和发热。自动模式遵循 Android 的显示策略。设置将在下次启动 iOS 后生效。</string>
+<string name="settings_cap60">限制为 60 Hz</string>
     <string name="settings_cap60_on">每秒最多绘制 60 帧：画面更平稳，也更省电</string>
     <string name="settings_cap60_off">按此屏幕的刷新率绘制，最高 %1$d Hz</string>
     <string name="settings_turnip_mode">Turnip GPU 模式</string>
