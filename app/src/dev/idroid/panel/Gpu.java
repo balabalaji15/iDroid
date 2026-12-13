@@ -410,7 +410,10 @@ final class Gpu {
 
     /** Whether Settings limits the guest's refresh rate to {@link #CAP_HZ}. */
     static boolean capped60(Context c) {
-        return c.getSharedPreferences("panel", Context.MODE_PRIVATE).getBoolean(CAP_60, false);
+        // PadOS Lab uses a stable 60 Hz baseline for iPadOS app testing on high-refresh tablets.
+        // Developers can turn this off in Settings to test the guest at the panel's full rate.
+        boolean tabletDefault = Device.current(c) == Device.PAD;
+        return c.getSharedPreferences("panel", Context.MODE_PRIVATE).getBoolean(CAP_60, tabletDefault);
     }
 
     /**
