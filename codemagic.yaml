@@ -38,19 +38,43 @@ workflows:
           export ANDROID_HOME="${ANDROID_HOME:-${ANDROID_SDK_ROOT:-/usr/local/share/android-sdk}}"
           export ANDROID_SDK_ROOT="$ANDROID_HOME"
           export ANDROID_NDK="$ANDROID_HOME/ndk/29.0.14206865"
+          SDKMANAGER="$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager"
+
           echo "=== Xcode ==="
           xcodebuild -version
           xcrun --sdk iphoneos --show-sdk-version
-          echo "=== Android SDK / NDK ==="
-          test -f "$ANDROID_HOME/platforms/android-36/android.jar" || {
-            yes | "$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager" "platforms;android-36" || true
-          }
-          test -f "$ANDROID_NDK/toolchains/llvm/prebuilt/darwin-arm64/bin/aarch64-linux-android33-clang" || {
-            yes | "$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager" "ndk;29.0.14206865" || true
-          }
-          test -x "$ANDROID_NDK/toolchains/llvm/prebuilt/darwin-arm64/bin/aarch64-linux-android33-clang"
+
+          echo "=== Android SDK ==="
+          if [ ! -f "$ANDROID_HOME/platforms/android-36/android.jar" ]; then
+            test -x "$SDKMANAGER" || { echo "ERROR: sdkmanager not found at $SDKMANAGER"; exit 1; }
+            yes | "$SDKMANAGER" --sdk_root="$ANDROID_HOME" "platforms;android-36"
+          fi
+          test -f "$ANDROID_HOME/platforms/android-36/android.jar"
+
+          echo "=== Android NDK ==="
+          if [ ! -d "$ANDROID_NDK/toolchains/llvm/prebuilt" ]; then
+            test -x "$SDKMANAGER" || { echo "ERROR: sdkmanager not found at $SDKMANAGER"; exit 1; }
+            yes | "$SDKMANAGER" --sdk_root="$ANDROID_HOME" "ndk;29.0.14206865"
+          fi
+
+          NDK_CLANG="$(find "$ANDROID_NDK/toolchains/llvm/prebuilt" -type f -path '*/bin/aarch64-linux-android33-clang' -print -quit 2>/dev/null || true)"
+          if [ -z "$NDK_CLANG" ]; then
+            echo "Pinned NDK compiler missing; reinstalling NDK 29.0.14206865..."
+            yes | "$SDKMANAGER" --sdk_root="$ANDROID_HOME" --uninstall "ndk;29.0.14206865" || true
+            yes | "$SDKMANAGER" --sdk_root="$ANDROID_HOME" "ndk;29.0.14206865"
+            NDK_CLANG="$(find "$ANDROID_NDK/toolchains/llvm/prebuilt" -type f -path '*/bin/aarch64-linux-android33-clang' -print -quit 2>/dev/null || true)"
+          fi
+          if [ -z "$NDK_CLANG" ] || [ ! -x "$NDK_CLANG" ]; then
+            echo "ERROR: Android NDK compiler is still missing."
+            echo "Expected under: $ANDROID_NDK/toolchains/llvm/prebuilt/*/bin/"
+            find "$ANDROID_HOME/ndk" -maxdepth 5 -type f -name 'aarch64-linux-android*-clang' -print 2>/dev/null || true
+            exit 1
+          fi
+          export ANDROID_NDK="$(cd "$(dirname "$NDK_CLANG")/../../.." && pwd)"
           echo "ANDROID_HOME=$ANDROID_HOME"
           echo "ANDROID_NDK=$ANDROID_NDK"
+          echo "NDK compiler=$NDK_CLANG"
+
           echo "=== Git history ==="
           git fetch --unshallow --tags 2>/dev/null || git fetch --tags
           git describe --tags --match 'v[0-9]*' --always
@@ -77,7 +101,7 @@ workflows:
       - name: Prepare Android and GPU toolchain
         script: |
           set -euo pipefail
-          export ANDROID_HOME="${ANDROID_HOME:-/usr/local/share/android-sdk}"
+          export ANDROID_HOME="${ANDROID_HOME:-${ANDROID_SDK_ROOT:-/usr/local/share/android-sdk}}"
           export ANDROID_NDK="$ANDROID_HOME/ndk/29.0.14206865"
           export PATH="$HOME/.cargo/bin:$PATH"
           export PATH="$(brew --prefix bison)/bin:$(brew --prefix flex)/bin:$PATH"
@@ -93,7 +117,7 @@ workflows:
       - name: Build iDroid kernel and iOS-side components
         script: |
           set -euo pipefail
-          export ANDROID_HOME="${ANDROID_HOME:-/usr/local/share/android-sdk}"
+          export ANDROID_HOME="${ANDROID_HOME:-${ANDROID_SDK_ROOT:-/usr/local/share/android-sdk}}"
           export ANDROID_NDK="$ANDROID_HOME/ndk/29.0.14206865"
           export PATH="$HOME/.cargo/bin:$PATH"
           scripts/build.sh
@@ -105,7 +129,7 @@ workflows:
       - name: Build GPU library, Metal bundles and Android host
         script: |
           set -euo pipefail
-          export ANDROID_HOME="${ANDROID_HOME:-/usr/local/share/android-sdk}"
+          export ANDROID_HOME="${ANDROID_HOME:-${ANDROID_SDK_ROOT:-/usr/local/share/android-sdk}}"
           export ANDROID_NDK="$ANDROID_HOME/ndk/29.0.14206865"
           export RVG_COMMITTED_METALLIBS=1
           export CARGO_BUILD_JOBS=4
@@ -116,7 +140,7 @@ workflows:
       - name: Build Turnip Vulkan driver
         script: |
           set -euo pipefail
-          export ANDROID_HOME="${ANDROID_HOME:-/usr/local/share/android-sdk}"
+          export ANDROID_HOME="${ANDROID_HOME:-${ANDROID_SDK_ROOT:-/usr/local/share/android-sdk}}"
           export ANDROID_NDK="$ANDROID_HOME/ndk/29.0.14206865"
           export PATH="$HOME/.cargo/bin:$PATH"
           export PATH="$(brew --prefix bison)/bin:$(brew --prefix flex)/bin:$PATH"
@@ -129,7 +153,7 @@ workflows:
           mkdir -p build out
           if [ -n "${PAD7_KEYSTORE_BASE64:-}" ]; then
             printf '%s' "$PAD7_KEYSTORE_BASE64" | base64 --decode > build/debug.keystore
-            echo "Using the persistent PadOS Lab signing keystore."
+            echo "Using the configured PadOS Lab signing keystore."
           else
             echo "WARNING: PAD7_KEYSTORE_BASE64 is not configured; build-apk.sh will create a temporary signing key."
           fi
