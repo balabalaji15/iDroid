@@ -145,11 +145,19 @@ final class PanelLink {
     }
 
     /** The ring/silent switch's position: at ring, or at silent. Each new server is told it. */
-    void ringer(boolean ring) {
+    synchronized void ringer(boolean ring) {
         if (ringerSet && ringer == ring) return;
         ringer = ring;
         ringerSet = true;
         sendRinger();
+    }
+
+    /** Toggles the mockup's physical ring/silent switch and returns the new ring state. */
+    synchronized boolean toggleRinger() {
+        ringer = !ringer;
+        ringerSet = true;
+        sendRinger();
+        return ringer;
     }
 
     private void sendRinger() {  // the telephony page's Ringer key, down at ring
