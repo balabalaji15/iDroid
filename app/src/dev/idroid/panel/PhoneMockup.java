@@ -39,6 +39,7 @@ final class PhoneMockup extends FrameLayout {
     private int bodyWidth, bodyHeight, inset;
     private int activePointer = -1;
     private int activeUsage;
+    private float screenCornerRadius;
     private boolean silent;
 
     PhoneMockup(Context context, PanelView panel) {
@@ -58,8 +59,7 @@ final class PhoneMockup extends FrameLayout {
         panel.setOutlineProvider(new ViewOutlineProvider() {
             @Override
             public void getOutline(View view, Outline outline) {
-                float radius = Math.min(view.getWidth(), view.getHeight()) * 0.085f;
-                outline.setRoundRect(0, 0, view.getWidth(), view.getHeight(), radius);
+                outline.setRoundRect(0, 0, view.getWidth(), view.getHeight(), screenCornerRadius);
             }
         });
         panel.setClipToOutline(true);
@@ -105,6 +105,7 @@ final class PhoneMockup extends FrameLayout {
         int y = (bottom - top - bodyHeight) / 2;
         body.set(x, y, x + bodyWidth, y + bodyHeight);
         screen.set(x + inset, y + inset, x + bodyWidth - inset, y + bodyHeight - inset);
+        screenCornerRadius = Math.max(dp(4), Math.min(body.width(), body.height()) * 0.085f - inset);
         panel.layout(Math.round(screen.left), Math.round(screen.top),
                 Math.round(screen.right), Math.round(screen.bottom));
     }
@@ -157,8 +158,7 @@ final class PhoneMockup extends FrameLayout {
         int save = canvas.save();
         canvas.clipRect(screen);
         Path glass = new Path();
-        float glassRadius = Math.max(dp(4), Math.min(body.width(), body.height()) * 0.085f - inset);
-        glass.addRoundRect(screen, glassRadius, glassRadius, Path.Direction.CW);
+        glass.addRoundRect(screen, screenCornerRadius, screenCornerRadius, Path.Direction.CW);
         canvas.clipPath(glass, Region.Op.DIFFERENCE);
         fill.setColor(0xff151922);
         canvas.drawRect(screen, fill);
@@ -213,14 +213,14 @@ final class PhoneMockup extends FrameLayout {
         if (action == MotionEvent.ACTION_DOWN) {
             int control = controlAt(event.getX(), event.getY());
             if (control == CONTROL_NONE) return false;
+            activePointer = event.getPointerId(event.getActionIndex());
+            activeUsage = control;
             if (control == CONTROL_RING_SWITCH) {
                 silent = !panel.toggleRinger();
                 performHapticFeedback(android.view.HapticFeedbackConstants.KEYBOARD_TAP);
                 invalidate();
                 return true;
             }
-            activePointer = event.getPointerId(event.getActionIndex());
-            activeUsage = control;
             panel.hardwareKey(activeUsage, true);
             performHapticFeedback(android.view.HapticFeedbackConstants.KEYBOARD_TAP);
             return true;
@@ -230,7 +230,7 @@ final class PhoneMockup extends FrameLayout {
         if (action == MotionEvent.ACTION_UP || action == MotionEvent.ACTION_CANCEL
                 || (action == MotionEvent.ACTION_POINTER_UP
                     && event.getPointerId(event.getActionIndex()) == activePointer)) {
-            panel.hardwareKey(activeUsage, false);
+            if (activeUsage != CONTROL_RING_SWITCH) panel.hardwareKey(activeUsage, false);
             activePointer = -1;
             activeUsage = 0;
             return true;
@@ -242,7 +242,7 @@ final class PhoneMockup extends FrameLayout {
     @Override
     protected void onDetachedFromWindow() {
         if (activePointer >= 0) {
-            panel.hardwareKey(activeUsage, false);
+            if (activeUsage != CONTROL_RING_SWITCH) panel.hardwareKey(activeUsage, false);
             activePointer = -1;
             activeUsage = 0;
         }
