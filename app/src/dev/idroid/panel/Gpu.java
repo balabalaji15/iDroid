@@ -411,7 +411,11 @@ final class Gpu {
     static int refreshLimit(Context c) {
         android.content.SharedPreferences prefs = c.getSharedPreferences("panel", Context.MODE_PRIVATE);
         if (prefs.contains(REFRESH_LIMIT)) return Math.max(0, prefs.getInt(REFRESH_LIMIT, 0));
-        return prefs.getBoolean(CAP_60, false) ? (int) CAP_HZ : 0;
+        // A new Pad 7 installation starts at 60 Hz: it gives the guest a stable,
+        // predictable frame budget instead of asking the Adreno 732 to sustain
+        // the panel's maximum rate. Preserve an explicit legacy Auto/60 choice.
+        if (prefs.contains(CAP_60)) return prefs.getBoolean(CAP_60, false) ? (int) CAP_HZ : 0;
+        return (int) CAP_HZ;
     }
 
     /** The real refresh modes reported for the display at its current physical resolution. */
