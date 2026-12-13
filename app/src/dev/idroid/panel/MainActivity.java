@@ -101,7 +101,11 @@ public final class MainActivity extends Activity {
         else if (mac) setContentView(withMacControls(panel));
         else if (device == Device.PAD) setContentView(panel.withZoomButton());
         else {
-            setContentView(Build.VERSION.SDK_INT >= 30 ? aboveNavigationBar(panel) : panel);
+            // Tablets get a centered iPhone-style chassis around the real phone guest surface.
+            // The guest resolution, aspect ratio, touch coordinates and iOS profile stay unchanged.
+            View phoneContent = getResources().getConfiguration().smallestScreenWidthDp >= 600
+                    ? new PhoneMockup(this, panel) : panel;
+            setContentView(Build.VERSION.SDK_INT >= 30 ? aboveNavigationBar(phoneContent) : phoneContent);
             if (hasPip(this)) panel.onLayout(this::updatePip);
         }
         if (Build.VERSION.SDK_INT >= 30) installImmersiveInsetsListener();
@@ -289,10 +293,10 @@ public final class MainActivity extends Activity {
 
     /** The panel in a container padded by the navigation bar while it is kept shown. */
     @android.annotation.TargetApi(30)
-    private View aboveNavigationBar(PanelView panel) {
+    private View aboveNavigationBar(View content) {
         android.widget.FrameLayout root = new android.widget.FrameLayout(this);
         root.setBackgroundColor(0xff000000);
-        root.addView(panel);
+        root.addView(content);
         root.setOnApplyWindowInsetsListener((v, insets) -> {
             android.graphics.Insets nav = keepsNavigationBar()
                     ? insets.getInsets(WindowInsets.Type.navigationBars()) : android.graphics.Insets.NONE;
