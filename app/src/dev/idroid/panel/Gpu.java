@@ -396,7 +396,7 @@ final class Gpu {
         // PanelView caps only its own window and layer requests at 60 Hz while saver
         // is on, and lets them back to the guest's rate when saver goes off. While
         // saver is on the guest may pace above the 60 Hz panel until saver turns off.
-        // Settings' 60 Hz limit lowers that rate, for this boot, the same way: the guest then
+        // Settings' selected refresh ceiling lowers that rate, for this boot, the same way: the guest then
         // paces its frames at 60 Hz and PanelView asks the panel for its reported rate.
         float allowed = allowedRate(c, false);
         if (allowed >= 10) Collections.addAll(o, "--refresh", String.valueOf(Math.round(allowed)));
