@@ -232,8 +232,15 @@ public final class SettingsActivity extends Activity {
                     v -> chooseDisplay(prefs, display, true));
             row(screen, getString(R.string.phone_quality), qualityLabel(display),
                     v -> chooseDisplay(prefs, display, false));
-            // The default is worth knowing only while these still are; a choice just made says what it takes.
-            ui.footer(screen, hint != null ? hint : getString(R.string.display_next_boot));
+            int[] refreshRates = Gpu.refreshChoices(this);
+            if (refreshRates.length > 1) {
+                int limit = Gpu.refreshLimit(this);
+                String refresh = limit == 0 ? getString(R.string.settings_refresh_auto)
+                        : getString(R.string.settings_refresh_cap, limit);
+                row(screen, getString(R.string.settings_refresh_rate), refresh,
+                        v -> chooseRefreshRate(refreshRates));
+            }
+            ui.footer(screen, hint != null ? hint : getString(R.string.settings_refresh_help));
         }
         g = group(getString(R.string.panel_brightness));
         android.widget.SeekBar brightness = new android.widget.SeekBar(this);
@@ -245,21 +252,6 @@ public final class SettingsActivity extends Activity {
         bar.leftMargin = bar.rightMargin = dp(16);
         bar.bottomMargin = dp(12);
         g.addView(brightness, bar);
-        float allowed = Gpu.allowedRate(this, false);
-        if (allowed > Gpu.CAP_HZ + 1) {
-            // A screen faster than 60 Hz: iOS draws at its rate unless limited here.
-            android.content.SharedPreferences prefs = getSharedPreferences("panel", MODE_PRIVATE);
-            boolean on = Gpu.capped60(this);
-            LinearLayout rate = group(null);
-            ui.switchRow(rate, getString(R.string.settings_cap60),
-                    on ? getString(R.string.settings_cap60_on)
-                       : getString(R.string.settings_cap60_off, Math.round(allowed)), on,
-                    (button, checked) -> {
-                        prefs.edit().putBoolean(Gpu.CAP_60, checked).apply();
-                        button.post(this::render);
-                    });
-            ui.footer(rate, Device.current(this).words(getString(R.string.display_next_boot)));
-        }
         if (Gpu.carriesTurnip(this)) {
             Gpu.TurnipMode mode = Gpu.TurnipMode.current(this);
             LinearLayout gpu = group(null);
@@ -290,6 +282,24 @@ public final class SettingsActivity extends Activity {
         g = group(null);
         row(g, getString(R.string.settings_about), null, v -> go(Page.ABOUT));
         row(g, getString(R.string.settings_licenses), null, v -> go(Page.LICENSES));
+    }
+
+    private void chooseRefreshRate(int[] available) {
+        String[] labels = new String[available.length + 1];
+        labels[0] = getString(R.string.settings_refresh_auto);
+        int selected = Gpu.refreshLimit(this) == 0 ? 0 : -1;
+        for (int i = 0; i < available.length; i++) {
+            labels[i + 1] = getString(R.string.settings_refresh_cap, available[i]);
+            if (available[i] == Gpu.refreshLimit(this)) selected = i + 1;
+        }
+        if (selected < 0) selected = 0;
+        ui.choose(getString(R.string.settings_refresh_rate), labels, selected, which -> {
+            int limit = which == 0 ? 0 : available[which - 1];
+            getSharedPreferences("panel", MODE_PRIVATE).edit()
+                    .putInt(Gpu.REFRESH_LIMIT, limit).apply();
+            hint = getString(R.string.display_next_boot);
+            render();
+        });
     }
 
     private void chooseTurnipMode(Gpu.TurnipMode current) {
