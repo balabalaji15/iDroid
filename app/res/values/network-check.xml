@@ -1,5 +1,7 @@
 <!-- SPDX-License-Identifier: GPL-3.0-or-later -->
 <resources>
+    <string name="net_wifi">Wi-Fi &amp; Internet</string>
+    <string name="net_wifi_detail">Connect the tablet to Wi-Fi; the iPhone guest shares its internet connection</string>
     <string name="net_check">Network diagnostics</string>
     <string name="net_check_detail">Check Android connectivity, guest DNS and HTTPS</string>
     <string name="net_host">Android · %s</string>
