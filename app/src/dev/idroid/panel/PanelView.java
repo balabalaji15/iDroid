@@ -931,49 +931,41 @@ final class PanelView extends SurfaceView implements SurfaceHolder.Callback, Pan
 
     // ---- touches ----
 
-    // A short, single-finger fling asks the GPU host to keep its frame threads awake
-    // briefly after the finger lifts. This reduces the visible hitch at the start of
-    // SpringBoard's inertial scrolling without keeping the boost active while idle.
-    private static final long POINTER_STOPPED_MS = 40;
+    private final ScrollPacing scroll = new ScrollPacing();
     private VelocityTracker velocity;
-    private float flingStartX, flingStartY;
-    private long lastMoveAt = -1;
 
     private void endFling() {
         DisplayLink.fling(this, false);
         if (velocity != null) velocity.recycle();
         velocity = null;
-        lastMoveAt = -1;
     }
 
-    private void trackFling(MotionEvent event) {
+    // Pace single-finger scrolling past touch slop. Drag pacing expires when the
+    // finger stops moving. Never delay a new touch behind a previous fling.
+    private void trackScroll(MotionEvent e) {
         if (mac || watch || !DisplayLink.LOADED || Build.VERSION.SDK_INT < 31) return;
-        int action = event.getActionMasked();
+        int action = e.getActionMasked();
         if (action == MotionEvent.ACTION_DOWN) {
             endFling();
             velocity = VelocityTracker.obtain();
-            flingStartX = event.getX();
-            flingStartY = event.getY();
+            scroll.down(e.getX(), e.getY(), ViewConfiguration.get(getContext()).getScaledTouchSlop());
         } else if (action == MotionEvent.ACTION_CANCEL || action == MotionEvent.ACTION_POINTER_DOWN) {
             endFling();
         }
         if (velocity == null) return;
-        velocity.addMovement(event);
+        velocity.addMovement(e);
         if (action == MotionEvent.ACTION_MOVE) {
-            lastMoveAt = event.getEventTime();
+            if (scroll.move(e.getX(), e.getY(), e.getEventTime())
+                    && !saverOn && requestedHz >= 90 && hasWindowFocus())
+                DisplayLink.drag(this, requestedHz);
         } else if (action == MotionEvent.ACTION_UP) {
             ViewConfiguration config = ViewConfiguration.get(getContext());
             velocity.computeCurrentVelocity(1000);
             double speed = Math.hypot(velocity.getXVelocity(), velocity.getYVelocity());
-            if (lastMoveAt >= 0 && event.getEventTime() - lastMoveAt <= POINTER_STOPPED_MS
-                    && speed >= config.getScaledMinimumFlingVelocity()
-                    && Math.hypot(event.getX() - flingStartX, event.getY() - flingStartY)
-                            > config.getScaledTouchSlop()) {
-                DisplayLink.fling(this, true);
-            }
+            DisplayLink.fling(this, scroll.fling(e.getX(), e.getY(), e.getEventTime(), speed,
+                    config.getScaledMinimumFlingVelocity()));
             velocity.recycle();
             velocity = null;
-            lastMoveAt = -1;
         }
     }
 
@@ -1212,7 +1204,7 @@ final class PanelView extends SurfaceView implements SurfaceHolder.Callback, Pan
             return true;
         }
         if (zoomButton != null && zoomTouch(e)) return true;
-        trackFling(e);
+        trackScroll(e);
         switch (action) {
             case MotionEvent.ACTION_DOWN:
             case MotionEvent.ACTION_POINTER_DOWN: {
